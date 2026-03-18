@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>穹狼科创 AI 助手</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", "Heiti SC", -apple-system, BlinkMacSystemFont, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2e5d9c 50%, #3d7ab5 100%);
+            height: 100vh;
+            overflow: hidden;
+            color: #e8eaed;
+        }
+
+        .page-container {
+            display: grid;
+            grid-template-rows: 80px 1fr 80px;
+            height: 100vh;
+        }
+
+        /* 顶部导航栏 */
+        .top-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            background: rgba(255, 255, 255, 0.08);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+        }
+
+        .top-left {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .page-title {
+            font-size: 22px;
+            font-weight: 600;
+            color: #e8eaed;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+        }
+
+        .page-subtitle {
+            font-size: 14px;
+            color: rgba(232, 234, 237, 0.7);
+        }
+
+        .step-indicator {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 8px;
+            padding: 12px 20px;
+            font-size: 14px;
+            color: #e8eaed;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            backdrop-filter: blur(10px);
+        }
+
+        /* 中间三栏主内容 */
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr 350px;
+            gap: 0;
+            overflow: hidden;
+        }
+
+        .column {
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            backdrop-filter: blur(5px);
+        }
+
+        .column:last-child {
+            border-right: none;
+        }
+
+        /* 左侧栏：：信息来源 */
+        .source-column {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .column-header {
+            padding: 24px 32px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .column-title {
+            font-size: 16px;
+            font-weight: 500;
+            color: #e8eaed;
+            text-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+        }
+
+        .column-count {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: 13px;
+            color: #c8d8b8;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            backdrop-filter: blur(10px);
+        }
+
+        .cards-container {
+            padding: 20px 32px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .source-card {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .source-card:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.18);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .source-card.active {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+
+        .card-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .card-icon.core { background: linear-gradient(135deg, #1e3c72 0%, #2e5d9c 100%); }
+        .card-icon.memory { background: linear-gradient(135deg, #0d9488 0%, #065f46 100%); }
+        .card-icon.project { background: linear-gradient(135deg, #3b82f6 0%, #1e40af 100%); }
+        .card-icon.rules { background: linear-gradient(135deg, #6366f1 0%, #434343 100%); }
+        .card-icon.skills { background: linear-gradient(135deg, #7f8c8d 0%, #546e7a 100%); }
+
+        .card-title-section {
+            flex: 1;
+        }
+
+        .card-title {
+            font-size: 15px;
+            font-weight: 500;
+            color: #e8eaed;
+            margin-bottom: 4px;
+        }
+
+        .card-desc {
+            font-size: 13px;
+            color: rgba(232, 234, 237, 0.7);
+            line-height: 1.5;
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .card-path {
+            font-size: 12px;
+            color: rgba(232, 234, 237, 0.6);
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        .card-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .card-token {
+            background: rgba(255, 255, 255, 0.08);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 12px;
+            color: rgba(232, 234, 237, 0.65);
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        .card-status {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 5px 12px;
+            border-radius: 12px;
+        }
+
+        .card-status.fixed {
+            background: rgba(99, 102, 241, 0.15);
+            color: #818cf8;
+        }
+
+        .card-status.user {
+            background: rgba(13, 148, 136, 0.15);
+            color: #0d9488;
+        }
+
+        .card-status.dynamic {
+            background: rgba(59, 130, 246, 0.15);
+            color: #3b82f6;
+        }
+
+        /* 中间栏：上下文容量 */
+        .context-column {
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .context-stats {
+            padding: 32px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .token-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .token-current {
+            font-size: 32px;
+            font-weight: 600;
+            color: #e8eaed;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+        }
+
+        .token-max {
+            font-size: 18px;
+            color: rgba(232, 234, 237, 0.6);
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #1e3c72, #2e5d9c);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 8px rgba(30, 93, 172, 0.2);
+        }
+
+        .detail-card {
+            margin: 24px 32px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 24px;
+            backdrop-filter: blur(5px);
+        }
+
+        .detail-section {
+            margin-bottom: 20px;
+        }
+
+        .detail-section:last-child {
+            margin-bottom: 0;
+        }
+
+        .detail-label {
+            font-size: 12px;
+            font-weight: 500;
+            color: rgba(232, 234, 237, 0.55);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+
+        .detail-value {
+            font-size: 14px;
+            color: #e8eaed;
+            line-height: 1.6;
+        }
+
+        .function-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .function-tag {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            padding: 6px 12px;
+            font-size: 12px;
+            color: rgba(232, 234, 237, 0.7);
+        }
+
+        /* 右侧栏：实时对话 */
+        .chat-column {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .chat-nav-hint {
+            padding: 16px 32px;
+            background: rgba(255, 255, 255, 0.06);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            font-size: 13px;
+            color: rgba(232, 234, 237, 0.6);
+        }
+
+        .chat-nav-hint kbd {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 4px;
+            padding: 2px 8px;
+            margin: 0 4px;
+            font-size: 12px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+            color: #e8eaed;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 24px 32px;
+            overflow-y: auto;
+            min-height: 0;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 16px;
+        }
+
+        .message-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            flex-shrink: 0;
+        }
+
+        .message.assistant .message-avatar {
+            background: linear-gradient(135deg, #1e3c72 0%, #2e5d9c 100%);
+        }
+
+        .message.user .message-avatar {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .message-content {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: #e8eaed;
+            font-size: 14px;
+            line-height: 1.7;
+            backdrop-filter: blur(5px);
+        }
+
+        .message.user .message-content {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+
+        .message-meta {
+            font-size: 11px;
+            color: rgba(232, 234, 237, 0.5);
+            margin-top: 8px;
+            font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+        }
+
+        /* 聊天输入区域 */
+        .chat-input-area {
+            padding: 20pxpx 32px;
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .input-wrapper {
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        .chat-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 14px 18px;
+            color: #e8eaed;
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            min-height: 50px;
+            max-height: 120px;
+            outline: none;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .chat-input:focus {
+            border-color: rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .chat-input::placeholder {
+            color: rgba(232, 234, 237, 0.45);
+        }
+
+        .send-btn {
+            padding: 14px 24px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2e5d9c 100%);
+            border: none;
+            border-radius: 8px;
+            color: #e8eaed;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.2);
+        }
+
+        .send-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(30, 60, 114, 0.25);
+        }
+
+        .send-btn:active {
+            transform: translateY(0);
+        }
+
+        /* 底部操作栏 */
+        .bottom-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 40px;
+            background: rgba(255, 255, 255, 0.08);
+            border-top: 1px solid rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+        }
+
+        .system-status {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #3b82f6;
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.25);
+        }
+
+        .status-text {
+            font-size: 14.5px;
+            color: rgba(232, 234, 237, 0.6);
+        }
+
+        .bottom-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .bottom-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-size: 14px;
+            color: #e8eaed;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            backdrop-filter: blur(5px);
+        }
+
+        .bottom-btn:hover {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: rgba(255, 255, 255, 0.18);
+            transform: translateY(-1px);
+        }
+
+        .bottom-btn.primary {
+            background: linear-gradient(135deg, #1e3c72 0%, #2e5d9c 100%);
+            border: none;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.2);
+        }
+
+        .bottom-btn.primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(30, 60, 114, 0.25);
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(232, 234, 237, 0.2);
+            border-top-color: #e8eaed;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* 滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.03);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <!-- 顶部导航栏 -->
+        <nav class="top-nav">
+            <div class="top-left">
+                <div class="page-title">穹狼科创 AI 助手</div>
+                <div class="page-subtitle">智能教学辅助系统</div>
+            </div>
+            <div class="step-indicator">来源 1 / 5</div>
+        </nav>
+
+        <!-- 中间三栏主内容 -->
+        <div class="main-content">
+            <!-- 左侧栏：信息来源 -->
+            <div class="column source-column">
+                <div class="column-header">
+                    <div class="column-title">信息来源</div>
+                    <div class="column-count">7 个角色</div>
+                </div>
+
+                <div class="cards-container">
+                    <div class="source-card active" onclick="selectSource(0)">
+                        <div class="card-header">
+                            <div class="card-icon core">🤖</div>
+                            <div class="card-title-section">
+                                <div class="card-title">系统核心</div>
+                                <div class="card-desc">Claude 核心配置与系统提示词</div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="card-path">.claude/</div>
+                            <div class="card-right">
+                                <div class="card-token">1,234 tokens</div>
+                                <div class="="card-status fixed">不可修改</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="source-card" onclick="selectSource(1)">
+                        <div class="card-header">
+                            <div class="card-icon memory">📚</div>
+                            <div class="card-title-section">
+                                <div class="card-title">记忆库</div>
+                                <div class="card-desc">跨会话持久化记忆存储</div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="card-path">memory/</div>
+                            <div class="card-right">
+                                <div class="card-token">2,567 tokens</div>
+                                <div class="card-status user">用户配置</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="source-card" onclick="selectSource(2)">
+                        <div class="card-header">
+                            <div class="card-icon project">📁</div>
+                            <div class="card-title-section">
+                                <div class="card-title">项目档案</div>
+                                <div class="card-desc">项目文档与资源文件</div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="card-path">project/</div>
+                            <div class="card-right">
+                                <div class="card-token">5,890 tokens</div>
+                                <div class="card-status dynamic">动态</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="source-card" onclick="selectSource(3)">
+                        <div class="card-header">
+                            <div class="card-icon rules">📋</div>
+                            <div class="card-title-section">
+                                <div class="card-title">动态规则</div>
+                                <div class="card-desc">教学规则与工作流程</div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="card-path">.claude/rules/</div>
+                            <div class="card-right">
+                                <div class="card-token">8,456 tokens</div>
+                                <div class="card-status dynamic">动态</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="source-card" onclick="selectSource(4)">
+                        <div class="card-header">
+                            <div class="card-icon skills">⚡</div>
+                            <div class="card-title-section">
+                                <div class="card-title">技能系统</div>
+                                <div class="card-desc">可复用的自动化技能</div>
+                            </div>
+                        </div>
+                        <div class="card-footer">
+                            <div class="card-path">skills/</div>
+                            <div class="card-right">
+                                <div class="card-token">3,210 tokens</div>
+                                <div class="card-status user">用户配置</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 中间栏：上下文容量 -->
+            <div class="column context-column">
+                <div class="column-header">
+                    <div class="column-title">上下文容量</div>
+                </div>
+
+                <div class="context-stats">
+                    <div class="token-display">
+                        <div class="token-current">2,300</div>
+                        <div class="token-max">/ 15,000 Tokens</div>
+                    </div>
+                    <div class="progress-track">
+                        <div class="progress-bar" style="width: 15.3%;"></div>
+                    </div>
+                </div>
+
+                <div class="detail-card">
+                    <div class="detail-section">
+                        <div class="detail-label">来源信息</div>
+                        <div class="detail-value">系统核心 (.claude/)</div>
+                    </div>
+
+                    <div class="detail-section">
+                        <div class="detail-label">状态</div>
+                        <div class="detail-value">✅ 初始化完成</div>
+                    </div>
+
+                    <div class="detail-section">
+                        <div class="detail-label">功能列表</div>
+                        <div class="function-list">
+                            <span class="function-tag">系统提示词</span>
+                            <span class="function-tag">规则加载</span>
+                            <span class="function-tag">记忆管理</span>
+                            <span class="function-tag">上下文跟踪</span>
+                        </div>
+                    </div>
+
+                    <div class="detail-section">
+                        <div class="detail-label">说明</div>
+                        <div class="detail-value">系统核心配置包含基础设置和行为规则，为 AI 助手提供工作框架和指导原则。</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧栏：实时对话 -->
+            <div class="column chat-column">
+                <div class="column-header">
+                    <div class="column-title">实时对话</div>
+                </div>
+
+                <div class="chat-nav-hint">
+                    使用 <kbd>↑</kbd> <kbd>↓</kbd> 方向键或按钮导航对话
+                </div>
+
+                <div class="chat-messages">
+                    <div class="message assistant">
+                        <div class="message-avatar">🤖</div>
+                        <div>
+                            <div class="message-content">
+                                你好！我是穹狼科创的 AI 教学助手。<br><br>
+                                我可以帮你创建教案、生成测试、分析学生数据。上下文已初始化完成，可以开始对话了。
+                            </div>
+                            <div class="message-meta">2026-03-18 14:30:00</div>
+                        </div>
+                    </div>
+
+                    <div class="message user">
+                        <div class="message-avatar">👤</div>
+                        <div>
+                            <div class="message-content">
+                                请帮我创建一份关于 kitten 图形化编程变量概念的教案。
+                            </div>
+                            <div class="message-meta">2026-03-18 14:31:15</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chat-input-area">
+                    <div class="input-wrapper">
+                        <textarea
+                            id="chat-input"
+                            class="chat-input"
+                            placeholder="输入你的问题或指令..."
+                            rows="2"
+                            onkeydown="handleKeyDown(event)"
+                        ></textarea>
+                        <button class="send-btn" onclick="sendMessage()">发送</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 底部操作栏 -->
+        <footer class="bottom-bar">
+            <div class="system-status">
+                <div class="status-dot"></div>
+                <div class="status-text">系统已就绪，初始化完成</div>
+            </div>
+
+            <div class="bottom-buttons">
+                <button class="bottom-btn" onclick="previousStep()">← 上一步</button>
+                <button class="bottom-btn" onclick="nextStep()">下一步 →</button>
+                <button class="bottom-btn primary" onclick="showGuide()">⚙️ 配置指南</button>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        let currentStep = 1;
+        const totalSteps = 12;
+        let currentSource = 0;
+
+        const sources = [
+            {
+                name: '系统核心',
+                path: '.claude/',
+                tokens: 1234,
+                status: 'fixed',
+                statusText: '不可修改',
+                icon: 'core',
+                desc: 'Claude 核心配置与系统提示词',
+                functions: ['系统提示词', '规则加载', '记忆管理', '上下文跟踪'],
+                note: '系统核心配置包含基础设置和行为规则，为 AI 助手提供工作框架和指导原则。'
+            },
+            {
+                name: '记忆库',
+                path: 'memory/',
+                tokens: 2567,
+                status: 'user',
+                statusText: '用户配置',
+                icon: 'memory',
+                desc: '跨会话持久化记忆存储',
+                functions: ['记忆存储', '知识库', '经验积累', '学习曲线'],
+                note: '记忆库存储跨会话的持久化信息，包括项目经验、用户偏好和常用模式。'
+            },
+            {
+                name: '项目档案',
+                path: 'project/',
+                tokens: 5890,
+                status: 'dynamic',
+                statusText: '动态',
+                icon: 'project',
+                desc: '项目文档与资源文件',
+                functions: ['文档管理', '资源索引', '版本跟踪', '项目结构'],
+                note: '项目档案包含项目相关的所有文档、配置和资源文件，支持动态更新和索引。'
+            },
+            {
+                name: '动态规则',
+                path: '.claude/rules/',
+                tokens: 8456,
+                status: 'dynamic',
+                statusText: '动态',
+                icon: 'rules',
+                desc: '教学规则与工作流程',
+                functions: ['教学规则', '工作流程', '质量标准', '检查清单'],
+                note: '动态规则定义了具体的教学规范和工作流程，可根据项目需求动态调整。'
+            },
+            {
+                name: '技能系统',
+                path: 'skills/',
+                tokens: 3210,
+                status: 'user',
+                statusText: '用户配置',
+                icon: 'skills',
+                desc: '可复用的自动化技能',
+                functions: ['自动化', '批量处理', '工作流', '工具集成'],
+                note: '技能系统包含可复用的自动化技能和预定义的工作流程，提高操作效率。'
+            }
+        ];
+
+        function selectSource(index) {
+            currentSource = index;
+            const cards = document.querySelectorAll('.source-card');
+            cards.forEach((card, i) => {
+                card.classList.toggle('active', i === index);
+            });
+
+            updateContextDetail(sources[index]);
+            updateStepIndicator();
+        }
+
+        function updateContextDetail(source) {
+            const detailCard = document.querySelector('.detail-card');
+            const sourceInfo = source.name + ' (' + source.path + ')';
+            const statusText = '✅ 初始化完成';
+            const functionsHtml = source.functions.map(f => `<span class="function-tag">${f}</span>`).join('');
+
+            detailCard.innerHTML = `
+                <div class="detail-section">
+                    <div class="detail-label">来源信息</div>
+                    <div class="detail-value">${sourceInfo}</div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-label">状态</div>
+                    <div class="detail-value">${statusText}</div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-label">功能列表</div>
+                    <div class="function-list">${functionsHtml}</div>
+                </div>
+
+                <div class="detail-section">
+                    <div class="detail-label">说明</div>
+                    <div class="detail-value">${source.note}</div>
+                </div>
+            `;
+
+            // 更新进度条
+            const progressBar = document.querySelector('.progress-bar');
+            const progressText = document.querySelector('.token-current');
+            const percentage = ((source.tokens / 15000) * 100).toFixed(1);
+            progressBar.style.width = percentage + '%';
+            progressText.textContent = source.tokens.toLocaleString();
+        }
+
+        function updateStepIndicator() {
+            const indicator = document.querySelector('.step-indicator');
+            indicator.textContent = `来源 ${currentSource + 1} / ${sources.length}`;
+        }
+
+        function previousStep() {
+            if (currentSource > 0) {
+                currentSource--;
+                selectSource(currentSource);
+            }
+        }
+
+        function nextStep() {
+            if (currentSource < sources.length - 1) {
+                currentSource++;
+                selectSource(currentSource);
+            }
+        }
+
+        function showGuide() {
+            alert('配置指南\n\n1. 选择左侧信息来源\n2. 查看上下文容量详情\n3. 通过实时对话与AI交互\n4. 使用底部按钮导航步骤');
+        }
+
+        // 键盘导航
+        document.addEventListener('keydown', function(e) {
+            const chatMessages = document.querySelector('.chat-messages');
+            if (e.key === 'ArrowUp') {
+                chatMessages.scrollTop = chatMessages.scrollTop - 100;
+            } else if (e.key === 'ArrowDown') {
+                chatMessages.scrollTop = chatMessages.scrollTop + 100;
+            }
+        });
+
+        // 发送消息
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const message = input.value.trim();
+
+            if (message) {
+                addMessage('user', message);
+                input.value = '';
+                addLoadingMessage();
+
+                // 模拟AI响应
+                setTimeout(() => {
+                    removeLoadingMessage();
+                    addMessage('assistant', getAIResponse(message));
+                }, 1000);
+            }
+        }
+
+        function addMessage(type, content) {
+            const chatMessages = document.querySelector('.chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${type}`;
+
+            const avatar = document.createElement('div');
+            avatar.className = 'message-avatar';
+            avatar.textContent = type === 'user' ? '👤' : '🤖';
+
+            const contentWrapper = document.createElement('div');
+            const contentDiv = document.createElement('div');
+            contentDiv.className = 'message-content';
+            contentDiv.innerHTML = content.replace(/\n/g, '<br>');
+
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'message-meta';
+            const now = new Date();
+            const timeStr = now.toISOString().slice(0, 19).replace('T', ' ');
+            metaDiv.textContent = timeStr;
+
+            contentWrapper.appendChild(contentDiv);
+            contentWrapper.appendChild(metaDiv);
+
+            messageDiv.appendChild(avatar);
+            messageDiv.appendChild(contentWrapper);
+            chatMessages.appendChild(messageDiv);
+
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function addLoadingMessage() {
+            const chatMessages = document.querySelector('.chat-messages');
+            const loadingDiv = document.createElement('div');
+            loadingDiv.id = 'loading-message';
+            loadingDiv.className = 'message assistant';
+            loadingDiv.innerHTML = `
+                <div class="message-avatar">🤖</div>
+                <div>
+                    <div class="message-content">
+                        <div class="loading">
+                            <div class="spinner"></div>
+                            <span>思考中...</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            chatMessages.appendChild(loadingDiv);
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        function removeLoadingMessage() {
+            const loadingDiv = document.getElementById('loading-message');
+            if (loadingDiv) {
+                loadingDiv.remove();
+            }
+        }
+
+        function getAIResponse(message) {
+            const responses = [
+                '好的，我来帮你创建一份关于 kitten 图形化编程变量概念的教案。让我参考体验课备课规则和教学材料创建规则来准备内容。',
+                '收到！我会根据kitten图形化编程的特点，使用适合儿童的教学语言来设计变量概念的教学内容。',
+                '没问题！我会创建标准化的教案结构，包含教学目标、教学流程、任务设计和评估建议。',
+                '我理解你的需求！我会用简单的比喻和实例来解释变量概念，设计互动性强的活动。'
+            ];
+            return responses[Math.floor(Math.random() * responses.length)];
+        }
+
+        function handleKeyDown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+        }
+
+        // 初始化
+        updateContextDetail(sources[0]);
+    </script>
+</body>
+</html>
